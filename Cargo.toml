@@ -1,0 +1,10 @@
+[package]
+name = "conservation-law"
+version = "0.1.0"
+edition = "2024"
+description = "Generalized conservation law framework: γ + H = C"
+license = "MIT"
+repository = "https://github.com/SuperInstance/conservation-law"
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
