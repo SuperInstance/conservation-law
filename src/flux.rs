@@ -2,8 +2,8 @@
 //!
 //! Kirchhoff's current law analog: total flux in = total flux out at each node.
 
-use serde::{Deserialize, Serialize};
 use crate::law::ConservationLaw;
+use serde::{Deserialize, Serialize};
 
 /// A flux of the conserved quantity from source to sink.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
@@ -47,12 +47,14 @@ impl FluxNetwork {
     }
 
     pub fn add_flux(&mut self, source: usize, sink: usize, rate: f64) {
-        self.fluxes.push(Flux::new(source, sink, rate, &self.law_name));
+        self.fluxes
+            .push(Flux::new(source, sink, rate, &self.law_name));
     }
 
     /// Total flux into a node.
     pub fn flux_in(&self, node: usize) -> f64 {
-        self.fluxes.iter()
+        self.fluxes
+            .iter()
             .filter(|f| f.sink == node)
             .map(|f| f.rate)
             .sum()
@@ -60,18 +62,27 @@ impl FluxNetwork {
 
     /// Total flux out of a node.
     pub fn flux_out(&self, node: usize) -> f64 {
-        self.fluxes.iter()
+        self.fluxes
+            .iter()
             .filter(|f| f.source == node)
             .map(|f| f.rate)
             .sum()
     }
 
     /// Check Kirchhoff's current law at a node: flux_in == flux_out.
+    ///
+    /// `false` for a node that no flux touches, including one that does not
+    /// exist.
     pub fn check_node(&self, node: usize, tolerance: f64) -> bool {
-        (self.flux_in(node) - self.flux_out(node)).abs() < tolerance
+        let touched = self
+            .fluxes
+            .iter()
+            .any(|f| f.source == node || f.sink == node);
+        touched && (self.flux_in(node) - self.flux_out(node)).abs() < tolerance
     }
 
-    /// Check Kirchhoff at all nodes except sources and sinks (internal nodes).
+    /// Check Kirchhoff at every node. Sources and sinks are included, and are
+    /// expected to come out unbalanced.
     pub fn check_internal_nodes(&self, tolerance: f64) -> Vec<(usize, bool)> {
         (0..self.num_nodes)
             .map(|node| (node, self.check_node(node, tolerance)))
@@ -88,20 +99,24 @@ impl FluxNetwork {
     pub fn from_law(law: &ConservationLaw) -> Self {
         let mut net = FluxNetwork::new(&law.name, law.components.len());
         // Flux from generative components to entropic ones
-        let gen_indices: Vec<usize> = law.components.iter().enumerate()
+        let gen_indices: Vec<usize> = law
+            .components
+            .iter()
+            .enumerate()
             .filter(|(_, c)| c.kind == crate::law::ComponentKind::Generative)
             .map(|(i, _)| i)
             .collect();
-        let ent_indices: Vec<usize> = law.components.iter().enumerate()
+        let ent_indices: Vec<usize> = law
+            .components
+            .iter()
+            .enumerate()
             .filter(|(_, c)| c.kind == crate::law::ComponentKind::Entropic)
             .map(|(i, _)| i)
             .collect();
 
         if !gen_indices.is_empty() && !ent_indices.is_empty() {
-            let total_gen: f64 = gen_indices.iter()
-                .map(|&i| law.components[i].value).sum();
-            let total_ent: f64 = ent_indices.iter()
-                .map(|&i| law.components[i].value).sum();
+            let total_gen: f64 = gen_indices.iter().map(|&i| law.components[i].value).sum();
+            let total_ent: f64 = ent_indices.iter().map(|&i| law.components[i].value).sum();
             let flux_rate = total_gen.min(total_ent);
 
             for &g in &gen_indices {

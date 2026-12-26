@@ -8,18 +8,18 @@
 //! This applies to code (testing capacity = features + uncertainty),
 //! agents (compute = useful work + waste), and fleets (bandwidth = signal + noise).
 
-pub mod law;
 pub mod flux;
+pub mod invariants;
+pub mod law;
 pub mod noether;
-pub mod violations;
 pub mod scaling;
 pub mod thermodynamics;
-pub mod invariants;
+pub mod violations;
 
-pub use law::{ConservationLaw, Component, ComponentKind};
-pub use flux::Flux;
-pub use noether::{NoetherPair, Symmetry};
-pub use violations::{Violation, ViolationCause};
-pub use thermodynamics::ThermodynamicState;
-pub use scaling::ScalingAnalysis;
+pub use flux::{Flux, FluxNetwork};
 pub use invariants::InvariantDetector;
+pub use law::{Component, ComponentKind, ConservationLaw};
+pub use noether::{NoetherPair, Symmetry};
+pub use scaling::ScalingAnalysis;
+pub use thermodynamics::ThermodynamicState;
+pub use violations::{Violation, ViolationCause};

@@ -2,8 +2,8 @@
 //!
 //! Given observations, find quantities that don't change (conserved quantities).
 
-use serde::{Deserialize, Serialize};
 use crate::law::ConservationLaw;
+use serde::{Deserialize, Serialize};
 
 /// An invariant detector: finds conserved quantities in time series.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
@@ -16,11 +16,18 @@ pub struct InvariantDetector {
 
 impl InvariantDetector {
     pub fn new(labels: Vec<String>) -> Self {
-        Self { labels, history: Vec::new() }
+        Self {
+            labels,
+            history: Vec::new(),
+        }
     }
 
     pub fn observe(&mut self, values: Vec<f64>) {
-        assert_eq!(values.len(), self.labels.len(), "observation length must match labels");
+        assert_eq!(
+            values.len(),
+            self.labels.len(),
+            "observation length must match labels"
+        );
         self.history.push(values);
     }
 
@@ -35,9 +42,8 @@ impl InvariantDetector {
                 continue;
             }
             let mean: f64 = values.iter().sum::<f64>() / values.len() as f64;
-            let variance: f64 = values.iter()
-                .map(|v| (v - mean).powi(2))
-                .sum::<f64>() / values.len() as f64;
+            let variance: f64 =
+                values.iter().map(|v| (v - mean).powi(2)).sum::<f64>() / values.len() as f64;
             let std_dev = variance.sqrt();
 
             if std_dev < tolerance {
@@ -63,23 +69,23 @@ impl InvariantDetector {
 
         for i in 0..n {
             for j in (i + 1)..n {
-                let sums: Vec<f64> = self.history.iter()
-                    .map(|row| row[i] + row[j])
-                    .collect();
+                let sums: Vec<f64> = self.history.iter().map(|row| row[i] + row[j]).collect();
 
                 if sums.len() < 2 {
                     continue;
                 }
 
                 let mean: f64 = sums.iter().sum::<f64>() / sums.len() as f64;
-                let variance: f64 = sums.iter()
-                    .map(|v| (v - mean).powi(2))
-                    .sum::<f64>() / sums.len() as f64;
+                let variance: f64 =
+                    sums.iter().map(|v| (v - mean).powi(2)).sum::<f64>() / sums.len() as f64;
                 let std_dev = variance.sqrt();
 
                 if std_dev < tolerance {
                     results.push(InvariantResult {
-                        description: format!("{} + {} = {:.6}", self.labels[i], self.labels[j], mean),
+                        description: format!(
+                            "{} + {} = {:.6}",
+                            self.labels[i], self.labels[j], mean
+                        ),
                         mean,
                         std_dev,
                         expression: InvariantExpression::Pair {
@@ -95,19 +101,18 @@ impl InvariantDetector {
     }
 
     /// Find the total sum invariant (all quantities summed).
+    ///
+    /// `None` without at least one quantity and two observations.
     pub fn find_total_invariant(&self, tolerance: f64) -> Option<InvariantResult> {
-        if self.history.is_empty() {
+        if self.history.len() < 2 || self.labels.is_empty() {
             return None;
         }
 
-        let totals: Vec<f64> = self.history.iter()
-            .map(|row| row.iter().sum())
-            .collect();
+        let totals: Vec<f64> = self.history.iter().map(|row| row.iter().sum()).collect();
 
         let mean: f64 = totals.iter().sum::<f64>() / totals.len() as f64;
-        let variance: f64 = totals.iter()
-            .map(|v| (v - mean).powi(2))
-            .sum::<f64>() / totals.len() as f64;
+        let variance: f64 =
+            totals.iter().map(|v| (v - mean).powi(2)).sum::<f64>() / totals.len() as f64;
         let std_dev = variance.sqrt();
 
         if std_dev < tolerance {
@@ -133,15 +138,27 @@ impl InvariantDetector {
     }
 
     /// Convert a total-sum invariant into a ConservationLaw.
-    pub fn to_conservation_law(&self, invariant: &InvariantResult, name: &str) -> Option<ConservationLaw> {
+    pub fn to_conservation_law(
+        &self,
+        invariant: &InvariantResult,
+        name: &str,
+    ) -> Option<ConservationLaw> {
         match &invariant.expression {
             InvariantExpression::Total => {
                 use crate::law::Component;
                 if let Some(first) = self.history.first() {
-                    let components: Vec<Component> = self.labels.iter().zip(first.iter())
+                    let components: Vec<Component> = self
+                        .labels
+                        .iter()
+                        .zip(first.iter())
                         .map(|(label, &val)| Component::neutral(label, val))
                         .collect();
-                    Some(ConservationLaw::new(name, "total", components, invariant.mean))
+                    Some(ConservationLaw::new(
+                        name,
+                        "total",
+                        components,
+                        invariant.mean,
+                    ))
                 } else {
                     None
                 }
@@ -154,8 +171,14 @@ impl InvariantDetector {
 /// An expression describing an invariant.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub enum InvariantExpression {
-    Single { index: usize, label: String },
-    Pair { indices: (usize, usize), labels: (String, String) },
+    Single {
+        index: usize,
+        label: String,
+    },
+    Pair {
+        indices: (usize, usize),
+        labels: (String, String),
+    },
     Total,
 }
 
@@ -184,9 +207,9 @@ mod tests {
         let invariants = det.find_all(1e-9);
         // "a" is NOT invariant, "b" is NOT invariant
         // but a + b = 100 IS invariant
-        let has_pair = invariants.iter().any(|inv| {
-            matches!(inv.expression, InvariantExpression::Pair { .. })
-        });
+        let has_pair = invariants
+            .iter()
+            .any(|inv| matches!(inv.expression, InvariantExpression::Pair { .. }));
         assert!(has_pair);
     }
 

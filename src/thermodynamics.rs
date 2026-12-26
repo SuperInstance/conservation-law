@@ -5,8 +5,8 @@
 //! - Second law: entropy increases in isolated systems
 //! - Third law: absolute zero unreachable
 
-use serde::{Deserialize, Serialize};
 use crate::law::ConservationLaw;
+use serde::{Deserialize, Serialize};
 
 /// Thermodynamic state of an information system.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
@@ -19,7 +19,12 @@ pub struct ThermodynamicState {
 
 impl ThermodynamicState {
     pub fn new(energy: f64, entropy: f64, temperature: f64, pressure: f64) -> Self {
-        Self { energy, entropy, temperature, pressure }
+        Self {
+            energy,
+            entropy,
+            temperature,
+            pressure,
+        }
     }
 
     /// Zeroth law: two systems in equilibrium have the same temperature.
@@ -28,11 +33,13 @@ impl ThermodynamicState {
     }
 
     /// Second law: entropy of an isolated system never decreases.
+    ///
+    /// `false` for fewer than two states: nothing was compared.
     pub fn entropy_increases(history: &[ThermodynamicState]) -> bool {
-        if history.len() < 2 {
-            return true;
-        }
-        history.windows(2).all(|w| w[1].entropy >= w[0].entropy - 1e-12)
+        history.len() >= 2
+            && history
+                .windows(2)
+                .all(|w| w[1].entropy >= w[0].entropy - 1e-12)
     }
 
     /// Third law: can we reach absolute zero?
@@ -46,12 +53,16 @@ impl ThermodynamicState {
     }
 
     /// First law: energy is conserved.
+    ///
+    /// `false` for fewer than two states: nothing was compared.
     pub fn energy_conserved(history: &[ThermodynamicState], tolerance: f64) -> bool {
         if history.len() < 2 {
-            return true;
+            return false;
         }
         let initial_energy = history[0].energy;
-        history.iter().all(|s| (s.energy - initial_energy).abs() < tolerance)
+        history
+            .iter()
+            .all(|s| (s.energy - initial_energy).abs() < tolerance)
     }
 
     /// Pressure as resource contention: more agents → more pressure.
@@ -64,8 +75,12 @@ impl ThermodynamicState {
     }
 
     /// Temperature as rate of change.
+    ///
+    /// NaN if `dt` is NaN. A `dt` of (nearly) zero gives 0.0.
     pub fn temperature_from_change(current: f64, previous: f64, dt: f64) -> f64 {
-        if dt.abs() > 1e-12 {
+        if dt.is_nan() {
+            f64::NAN
+        } else if dt.abs() > 1e-12 {
             (current - previous).abs() / dt
         } else {
             0.0
@@ -79,7 +94,10 @@ impl ThermodynamicState {
             "Thermodynamic First Law",
             "energy",
             vec![
-                Component::generative("useful_energy", self.energy - self.entropy * self.temperature),
+                Component::generative(
+                    "useful_energy",
+                    self.energy - self.entropy * self.temperature,
+                ),
                 Component::entropic("heat", self.entropy * self.temperature),
             ],
             self.energy,

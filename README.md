@@ -57,7 +57,7 @@ The same conservation law holds at every scale. A function conserves its budget.
 ## Usage
 
 ```rust
-use conservation law::{ConservationLaw, Component, ComponentKind, Flux, FluxNetwork};
+use conservation_law::{Component, ComponentKind, ConservationLaw, Flux, FluxNetwork};
 use conservation_law::noether::NoetherPair;
 use conservation_law::violations::Violation;
 use conservation_law::thermodynamics::ThermodynamicState;
@@ -90,6 +90,25 @@ det.observe(vec![50.0, 50.0]);
 let total = det.find_total_invariant(1e-9).unwrap(); // kinetic + potential = 100
 ```
 
+## What is checked
+
+The crate adds up the numbers you give it and compares them with the total you give it. It does not measure your code, agents or fleet, and the theory above is a way of thinking, not something the crate proves.
+
+A check that cannot be made does not pass:
+
+- A law with no components, or with a NaN in the sum, is not conserved.
+- A scaling analysis of no laws is not conserved.
+- A node with no flux is not balanced.
+- One observation shows no total invariant, and one state shows neither thermodynamic law.
+
+Limits:
+
+- `merge` and `renormalize` add up. Residuals of opposite sign cancel.
+- `merge` does not compare the `conserved` names.
+- `scale_law` with a factor of 0 erases a violation.
+- `detect_phase_transition` returns an empty list for an empty input. That is not a pass.
+- At a difference exactly equal to the tolerance, `check` is false but `Violation::check_law` reports nothing.
+
 ## Modules
 
 | Module | Description |
@@ -104,7 +123,7 @@ let total = det.find_total_invariant(1e-9).unwrap(); // kinetic + potential = 10
 
 ## Core Types
 
-```rust
+```text
 struct ConservationLaw { name, conserved, components: Vec<Component>, total: f64 }
 struct Component { name, value: f64, kind: ComponentKind }
 enum ComponentKind { Generative, Entropic, Neutral }

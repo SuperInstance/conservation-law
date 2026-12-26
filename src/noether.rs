@@ -2,8 +2,8 @@
 //!
 //! Symmetry detection → automatic conservation law discovery.
 
-use serde::{Deserialize, Serialize};
 use crate::law::{Component, ConservationLaw};
+use serde::{Deserialize, Serialize};
 
 /// A symmetry in the system.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
@@ -61,7 +61,10 @@ pub struct NoetherPair {
 
 impl NoetherPair {
     pub fn new(symmetry: Symmetry, conservation_law: ConservationLaw) -> Self {
-        Self { symmetry, conservation_law }
+        Self {
+            symmetry,
+            conservation_law,
+        }
     }
 
     /// Create the canonical Noether pair for time translation → energy conservation.
@@ -120,16 +123,20 @@ impl NoetherPair {
 
 /// Detect symmetries in a sequence of state values.
 /// A symmetry exists when the state is approximately invariant under a transformation.
+/// Nothing is reported for fewer than two states, or if any state is NaN or infinite.
 pub fn detect_symmetry(states: &[f64], tolerance: f64) -> Vec<Symmetry> {
     let mut symmetries = Vec::new();
 
-    if states.len() < 2 {
+    if states.len() < 2 || states.iter().any(|s| !s.is_finite()) {
         return symmetries;
     }
 
     // Check time-translation: are all values approximately equal?
     let mean: f64 = states.iter().sum::<f64>() / states.len() as f64;
-    let max_dev = states.iter().map(|s| (s - mean).abs()).fold(0.0_f64, f64::max);
+    let max_dev = states
+        .iter()
+        .map(|s| (s - mean).abs())
+        .fold(0.0_f64, f64::max);
     if max_dev < tolerance {
         symmetries.push(Symmetry::TimeTranslation);
     }
@@ -139,11 +146,9 @@ pub fn detect_symmetry(states: &[f64], tolerance: f64) -> Vec<Symmetry> {
         let n = states.len();
         let first_half_mean: f64 = states[..n / 2].iter().sum::<f64>() / (n / 2) as f64;
         let second_half_mean: f64 = states[n / 2..].iter().sum::<f64>() / (n - n / 2) as f64;
-        if (first_half_mean - second_half_mean).abs() < tolerance {
-            if max_dev >= tolerance {
-                // Oscillating but balanced → phase symmetry
-                symmetries.push(Symmetry::Phase);
-            }
+        if (first_half_mean - second_half_mean).abs() < tolerance && max_dev >= tolerance {
+            // Oscillating but balanced → phase symmetry
+            symmetries.push(Symmetry::Phase);
         }
     }
 
@@ -180,7 +185,10 @@ mod tests {
     #[test]
     fn test_conserved_quantity_mapping() {
         assert_eq!(Symmetry::TimeTranslation.conserved_quantity(), "energy");
-        assert_eq!(Symmetry::SpatialTranslation.conserved_quantity(), "momentum");
+        assert_eq!(
+            Symmetry::SpatialTranslation.conserved_quantity(),
+            "momentum"
+        );
         assert_eq!(Symmetry::Rotation.conserved_quantity(), "angular_momentum");
     }
 

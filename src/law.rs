@@ -23,7 +23,11 @@ pub struct Component {
 
 impl Component {
     pub fn new(name: &str, value: f64, kind: ComponentKind) -> Self {
-        Self { name: name.to_string(), value, kind }
+        Self {
+            name: name.to_string(),
+            value,
+            kind,
+        }
     }
 
     pub fn generative(name: &str, value: f64) -> Self {
@@ -65,7 +69,8 @@ impl ConservationLaw {
 
     /// Sum of generative components (γ).
     pub fn generative_sum(&self) -> f64 {
-        self.components.iter()
+        self.components
+            .iter()
             .filter(|c| c.kind == ComponentKind::Generative)
             .map(|c| c.value)
             .sum()
@@ -73,15 +78,19 @@ impl ConservationLaw {
 
     /// Sum of entropic components (H).
     pub fn entropic_sum(&self) -> f64 {
-        self.components.iter()
+        self.components
+            .iter()
             .filter(|c| c.kind == ComponentKind::Entropic)
             .map(|c| c.value)
             .sum()
     }
 
     /// Check that components sum to the conserved total within tolerance.
+    ///
+    /// `false` when there are no components, or when the sum, the total or the
+    /// tolerance is NaN: nothing was shown to be conserved.
     pub fn check(&self, tolerance: f64) -> bool {
-        (self.component_sum() - self.total).abs() < tolerance
+        !self.components.is_empty() && (self.component_sum() - self.total).abs() < tolerance
     }
 
     /// The residual: how far off the conservation law is.
@@ -90,16 +99,28 @@ impl ConservationLaw {
     }
 
     /// γ + H should equal C.
+    ///
+    /// Neutral components are not part of the sum. `false` when there is no
+    /// generative or entropic component, or when any component is not finite.
     pub fn check_meta_law(&self, tolerance: f64) -> bool {
+        let measured = self
+            .components
+            .iter()
+            .any(|c| c.kind != ComponentKind::Neutral);
+        let finite = self.components.iter().all(|c| c.value.is_finite());
         let gamma = self.generative_sum();
         let h = self.entropic_sum();
-        (gamma + h - self.total).abs() < tolerance
+        measured && finite && (gamma + h - self.total).abs() < tolerance
     }
 
     /// Merge another conservation law into this one (same conserved quantity).
+    ///
+    /// Components are appended and totals are added, so a residual in either
+    /// law stays in the result. Residuals of opposite sign cancel. The
+    /// `conserved` names are not compared.
     pub fn merge(&mut self, other: &ConservationLaw) {
         self.components.extend(other.components.iter().cloned());
-        self.total += other.total - other.component_sum(); // absorb residual
+        self.total += other.total;
     }
 
     /// Create a code conservation law: testing_capacity = features + uncertainty.

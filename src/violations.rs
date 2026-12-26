@@ -1,7 +1,7 @@
 //! Violation detection: when conservation breaks, what caused it?
 
-use serde::{Deserialize, Serialize};
 use crate::law::ConservationLaw;
+use serde::{Deserialize, Serialize};
 
 /// Why a conservation law was violated.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
@@ -14,6 +14,13 @@ pub enum ViolationCause {
     PhaseTransition,
     /// Unknown cause.
     Unknown,
+}
+
+/// `None` only if there are components and the difference is shown to be
+/// within tolerance. A NaN compares false, so it lands on the violation side.
+fn violates(law: &ConservationLaw, tolerance: f64) -> bool {
+    let within = (law.component_sum() - law.total).abs() <= tolerance;
+    law.components.is_empty() || !within
 }
 
 /// A detected violation of a conservation law.
@@ -39,12 +46,19 @@ impl Violation {
     }
 
     /// Check a conservation law for violations.
+    ///
+    /// A law with no components, or with a NaN sum, total or tolerance, is
+    /// reported as a violation: it cannot be shown to hold.
     pub fn check_law(law: &ConservationLaw, tolerance: f64) -> Option<Violation> {
         let actual = law.component_sum();
         let expected = law.total;
-        if (actual - expected).abs() > tolerance {
+        if violates(law, tolerance) {
             let magnitude = (expected - actual).abs();
-            let relative = if expected.abs() > 1e-12 { magnitude / expected.abs() } else { magnitude };
+            let relative = if expected.abs() > 1e-12 {
+                magnitude / expected.abs()
+            } else {
+                magnitude
+            };
             let cause = if magnitude > expected * 0.5 {
                 ViolationCause::ExternalInput
             } else if relative < 1e-6 {
@@ -66,7 +80,7 @@ impl Violation {
     ) -> Option<Violation> {
         let actual = law.component_sum();
         let expected = law.total;
-        if (actual - expected).abs() > tolerance {
+        if violates(law, tolerance) {
             Some(Violation::new(&law.name, expected, actual, cause))
         } else {
             None
@@ -75,10 +89,7 @@ impl Violation {
 
     /// Detect violations across multiple time steps.
     /// A phase transition shows temporary violation followed by restoration.
-    pub fn detect_phase_transition(
-        laws: &[ConservationLaw],
-        tolerance: f64,
-    ) -> Vec<Violation> {
+    pub fn detect_phase_transition(laws: &[ConservationLaw], tolerance: f64) -> Vec<Violation> {
         let mut violations = Vec::new();
         let mut violated = false;
 
