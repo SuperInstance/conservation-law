@@ -16,7 +16,7 @@ pub mod scaling;
 pub mod thermodynamics;
 pub mod violations;
 
-pub use flux::Flux;
+pub use flux::{Flux, FluxNetwork};
 pub use invariants::InvariantDetector;
 pub use law::{Component, ComponentKind, ConservationLaw};
 pub use noether::{NoetherPair, Symmetry};

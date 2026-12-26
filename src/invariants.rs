@@ -101,8 +101,10 @@ impl InvariantDetector {
     }
 
     /// Find the total sum invariant (all quantities summed).
+    ///
+    /// `None` without at least one quantity and two observations.
     pub fn find_total_invariant(&self, tolerance: f64) -> Option<InvariantResult> {
-        if self.history.is_empty() {
+        if self.history.len() < 2 || self.labels.is_empty() {
             return None;
         }
 

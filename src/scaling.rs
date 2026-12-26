@@ -50,13 +50,16 @@ pub struct ScalingAnalysis {
 
 impl ScalingAnalysis {
     /// Analyze whether a conservation law holds across multiple scales.
+    ///
+    /// With no laws, `conserved_at_all_scales` is `false`.
     pub fn analyze(laws_at_scales: Vec<(ConservationLaw, ScaleLevel)>, tolerance: f64) -> Self {
         let scaled_laws: Vec<ScaledLaw> = laws_at_scales
             .into_iter()
             .map(|(law, scale)| ScaledLaw::new(law, scale))
             .collect();
 
-        let conserved_at_all_scales = scaled_laws.iter().all(|sl| sl.law.check(tolerance));
+        let conserved_at_all_scales =
+            !scaled_laws.is_empty() && scaled_laws.iter().all(|sl| sl.law.check(tolerance));
 
         Self {
             scaled_laws,
@@ -65,6 +68,8 @@ impl ScalingAnalysis {
     }
 
     /// Renormalize: aggregate lower-scale laws into a higher-scale law.
+    ///
+    /// Sums only: residuals of opposite sign cancel, so check each law too.
     /// E.g., aggregate function-level laws into a module-level law.
     pub fn renormalize(
         laws: &[ConservationLaw],
@@ -88,6 +93,9 @@ impl ScalingAnalysis {
     }
 
     /// Scale a law from one level to another by a factor.
+    ///
+    /// The residual is scaled too. A factor of 0 erases it, and a small factor
+    /// can push it under the tolerance.
     pub fn scale_law(law: &ConservationLaw, factor: f64, target_scale: ScaleLevel) -> ScaledLaw {
         let scaled_components: Vec<Component> = law
             .components

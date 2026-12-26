@@ -33,13 +33,13 @@ impl ThermodynamicState {
     }
 
     /// Second law: entropy of an isolated system never decreases.
+    ///
+    /// `false` for fewer than two states: nothing was compared.
     pub fn entropy_increases(history: &[ThermodynamicState]) -> bool {
-        if history.len() < 2 {
-            return true;
-        }
-        history
-            .windows(2)
-            .all(|w| w[1].entropy >= w[0].entropy - 1e-12)
+        history.len() >= 2
+            && history
+                .windows(2)
+                .all(|w| w[1].entropy >= w[0].entropy - 1e-12)
     }
 
     /// Third law: can we reach absolute zero?
@@ -53,9 +53,11 @@ impl ThermodynamicState {
     }
 
     /// First law: energy is conserved.
+    ///
+    /// `false` for fewer than two states: nothing was compared.
     pub fn energy_conserved(history: &[ThermodynamicState], tolerance: f64) -> bool {
         if history.len() < 2 {
-            return true;
+            return false;
         }
         let initial_energy = history[0].energy;
         history
@@ -73,8 +75,12 @@ impl ThermodynamicState {
     }
 
     /// Temperature as rate of change.
+    ///
+    /// NaN if `dt` is NaN. A `dt` of (nearly) zero gives 0.0.
     pub fn temperature_from_change(current: f64, previous: f64, dt: f64) -> f64 {
-        if dt.abs() > 1e-12 {
+        if dt.is_nan() {
+            f64::NAN
+        } else if dt.abs() > 1e-12 {
             (current - previous).abs() / dt
         } else {
             0.0

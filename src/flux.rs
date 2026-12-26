@@ -70,11 +70,19 @@ impl FluxNetwork {
     }
 
     /// Check Kirchhoff's current law at a node: flux_in == flux_out.
+    ///
+    /// `false` for a node that no flux touches, including one that does not
+    /// exist.
     pub fn check_node(&self, node: usize, tolerance: f64) -> bool {
-        (self.flux_in(node) - self.flux_out(node)).abs() < tolerance
+        let touched = self
+            .fluxes
+            .iter()
+            .any(|f| f.source == node || f.sink == node);
+        touched && (self.flux_in(node) - self.flux_out(node)).abs() < tolerance
     }
 
-    /// Check Kirchhoff at all nodes except sources and sinks (internal nodes).
+    /// Check Kirchhoff at every node. Sources and sinks are included, and are
+    /// expected to come out unbalanced.
     pub fn check_internal_nodes(&self, tolerance: f64) -> Vec<(usize, bool)> {
         (0..self.num_nodes)
             .map(|node| (node, self.check_node(node, tolerance)))

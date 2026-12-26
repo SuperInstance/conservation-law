@@ -16,6 +16,13 @@ pub enum ViolationCause {
     Unknown,
 }
 
+/// `None` only if there are components and the difference is shown to be
+/// within tolerance. A NaN compares false, so it lands on the violation side.
+fn violates(law: &ConservationLaw, tolerance: f64) -> bool {
+    let within = (law.component_sum() - law.total).abs() <= tolerance;
+    law.components.is_empty() || !within
+}
+
 /// A detected violation of a conservation law.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct Violation {
@@ -39,10 +46,13 @@ impl Violation {
     }
 
     /// Check a conservation law for violations.
+    ///
+    /// A law with no components, or with a NaN sum, total or tolerance, is
+    /// reported as a violation: it cannot be shown to hold.
     pub fn check_law(law: &ConservationLaw, tolerance: f64) -> Option<Violation> {
         let actual = law.component_sum();
         let expected = law.total;
-        if (actual - expected).abs() > tolerance {
+        if violates(law, tolerance) {
             let magnitude = (expected - actual).abs();
             let relative = if expected.abs() > 1e-12 {
                 magnitude / expected.abs()
@@ -70,7 +80,7 @@ impl Violation {
     ) -> Option<Violation> {
         let actual = law.component_sum();
         let expected = law.total;
-        if (actual - expected).abs() > tolerance {
+        if violates(law, tolerance) {
             Some(Violation::new(&law.name, expected, actual, cause))
         } else {
             None
