@@ -2,8 +2,8 @@
 //!
 //! Symmetry detection → automatic conservation law discovery.
 
-use serde::{Deserialize, Serialize};
 use crate::law::{Component, ConservationLaw};
+use serde::{Deserialize, Serialize};
 
 /// A symmetry in the system.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
@@ -61,7 +61,10 @@ pub struct NoetherPair {
 
 impl NoetherPair {
     pub fn new(symmetry: Symmetry, conservation_law: ConservationLaw) -> Self {
-        Self { symmetry, conservation_law }
+        Self {
+            symmetry,
+            conservation_law,
+        }
     }
 
     /// Create the canonical Noether pair for time translation → energy conservation.
@@ -129,7 +132,10 @@ pub fn detect_symmetry(states: &[f64], tolerance: f64) -> Vec<Symmetry> {
 
     // Check time-translation: are all values approximately equal?
     let mean: f64 = states.iter().sum::<f64>() / states.len() as f64;
-    let max_dev = states.iter().map(|s| (s - mean).abs()).fold(0.0_f64, f64::max);
+    let max_dev = states
+        .iter()
+        .map(|s| (s - mean).abs())
+        .fold(0.0_f64, f64::max);
     if max_dev < tolerance {
         symmetries.push(Symmetry::TimeTranslation);
     }
@@ -180,7 +186,10 @@ mod tests {
     #[test]
     fn test_conserved_quantity_mapping() {
         assert_eq!(Symmetry::TimeTranslation.conserved_quantity(), "energy");
-        assert_eq!(Symmetry::SpatialTranslation.conserved_quantity(), "momentum");
+        assert_eq!(
+            Symmetry::SpatialTranslation.conserved_quantity(),
+            "momentum"
+        );
         assert_eq!(Symmetry::Rotation.conserved_quantity(), "angular_momentum");
     }
 

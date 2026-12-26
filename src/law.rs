@@ -23,7 +23,11 @@ pub struct Component {
 
 impl Component {
     pub fn new(name: &str, value: f64, kind: ComponentKind) -> Self {
-        Self { name: name.to_string(), value, kind }
+        Self {
+            name: name.to_string(),
+            value,
+            kind,
+        }
     }
 
     pub fn generative(name: &str, value: f64) -> Self {
@@ -65,7 +69,8 @@ impl ConservationLaw {
 
     /// Sum of generative components (γ).
     pub fn generative_sum(&self) -> f64 {
-        self.components.iter()
+        self.components
+            .iter()
             .filter(|c| c.kind == ComponentKind::Generative)
             .map(|c| c.value)
             .sum()
@@ -73,7 +78,8 @@ impl ConservationLaw {
 
     /// Sum of entropic components (H).
     pub fn entropic_sum(&self) -> f64 {
-        self.components.iter()
+        self.components
+            .iter()
             .filter(|c| c.kind == ComponentKind::Entropic)
             .map(|c| c.value)
             .sum()

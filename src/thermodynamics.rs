@@ -5,8 +5,8 @@
 //! - Second law: entropy increases in isolated systems
 //! - Third law: absolute zero unreachable
 
-use serde::{Deserialize, Serialize};
 use crate::law::ConservationLaw;
+use serde::{Deserialize, Serialize};
 
 /// Thermodynamic state of an information system.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
@@ -19,7 +19,12 @@ pub struct ThermodynamicState {
 
 impl ThermodynamicState {
     pub fn new(energy: f64, entropy: f64, temperature: f64, pressure: f64) -> Self {
-        Self { energy, entropy, temperature, pressure }
+        Self {
+            energy,
+            entropy,
+            temperature,
+            pressure,
+        }
     }
 
     /// Zeroth law: two systems in equilibrium have the same temperature.
@@ -32,7 +37,9 @@ impl ThermodynamicState {
         if history.len() < 2 {
             return true;
         }
-        history.windows(2).all(|w| w[1].entropy >= w[0].entropy - 1e-12)
+        history
+            .windows(2)
+            .all(|w| w[1].entropy >= w[0].entropy - 1e-12)
     }
 
     /// Third law: can we reach absolute zero?
@@ -51,7 +58,9 @@ impl ThermodynamicState {
             return true;
         }
         let initial_energy = history[0].energy;
-        history.iter().all(|s| (s.energy - initial_energy).abs() < tolerance)
+        history
+            .iter()
+            .all(|s| (s.energy - initial_energy).abs() < tolerance)
     }
 
     /// Pressure as resource contention: more agents → more pressure.
@@ -79,7 +88,10 @@ impl ThermodynamicState {
             "Thermodynamic First Law",
             "energy",
             vec![
-                Component::generative("useful_energy", self.energy - self.entropy * self.temperature),
+                Component::generative(
+                    "useful_energy",
+                    self.energy - self.entropy * self.temperature,
+                ),
                 Component::entropic("heat", self.entropy * self.temperature),
             ],
             self.energy,

@@ -2,8 +2,8 @@
 //!
 //! Kirchhoff's current law analog: total flux in = total flux out at each node.
 
-use serde::{Deserialize, Serialize};
 use crate::law::ConservationLaw;
+use serde::{Deserialize, Serialize};
 
 /// A flux of the conserved quantity from source to sink.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
@@ -47,12 +47,14 @@ impl FluxNetwork {
     }
 
     pub fn add_flux(&mut self, source: usize, sink: usize, rate: f64) {
-        self.fluxes.push(Flux::new(source, sink, rate, &self.law_name));
+        self.fluxes
+            .push(Flux::new(source, sink, rate, &self.law_name));
     }
 
     /// Total flux into a node.
     pub fn flux_in(&self, node: usize) -> f64 {
-        self.fluxes.iter()
+        self.fluxes
+            .iter()
             .filter(|f| f.sink == node)
             .map(|f| f.rate)
             .sum()
@@ -60,7 +62,8 @@ impl FluxNetwork {
 
     /// Total flux out of a node.
     pub fn flux_out(&self, node: usize) -> f64 {
-        self.fluxes.iter()
+        self.fluxes
+            .iter()
             .filter(|f| f.source == node)
             .map(|f| f.rate)
             .sum()
@@ -88,20 +91,24 @@ impl FluxNetwork {
     pub fn from_law(law: &ConservationLaw) -> Self {
         let mut net = FluxNetwork::new(&law.name, law.components.len());
         // Flux from generative components to entropic ones
-        let gen_indices: Vec<usize> = law.components.iter().enumerate()
+        let gen_indices: Vec<usize> = law
+            .components
+            .iter()
+            .enumerate()
             .filter(|(_, c)| c.kind == crate::law::ComponentKind::Generative)
             .map(|(i, _)| i)
             .collect();
-        let ent_indices: Vec<usize> = law.components.iter().enumerate()
+        let ent_indices: Vec<usize> = law
+            .components
+            .iter()
+            .enumerate()
             .filter(|(_, c)| c.kind == crate::law::ComponentKind::Entropic)
             .map(|(i, _)| i)
             .collect();
 
         if !gen_indices.is_empty() && !ent_indices.is_empty() {
-            let total_gen: f64 = gen_indices.iter()
-                .map(|&i| law.components[i].value).sum();
-            let total_ent: f64 = ent_indices.iter()
-                .map(|&i| law.components[i].value).sum();
+            let total_gen: f64 = gen_indices.iter().map(|&i| law.components[i].value).sum();
+            let total_ent: f64 = ent_indices.iter().map(|&i| law.components[i].value).sum();
             let flux_rate = total_gen.min(total_ent);
 
             for &g in &gen_indices {

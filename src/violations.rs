@@ -1,7 +1,7 @@
 //! Violation detection: when conservation breaks, what caused it?
 
-use serde::{Deserialize, Serialize};
 use crate::law::ConservationLaw;
+use serde::{Deserialize, Serialize};
 
 /// Why a conservation law was violated.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
@@ -44,7 +44,11 @@ impl Violation {
         let expected = law.total;
         if (actual - expected).abs() > tolerance {
             let magnitude = (expected - actual).abs();
-            let relative = if expected.abs() > 1e-12 { magnitude / expected.abs() } else { magnitude };
+            let relative = if expected.abs() > 1e-12 {
+                magnitude / expected.abs()
+            } else {
+                magnitude
+            };
             let cause = if magnitude > expected * 0.5 {
                 ViolationCause::ExternalInput
             } else if relative < 1e-6 {
@@ -75,10 +79,7 @@ impl Violation {
 
     /// Detect violations across multiple time steps.
     /// A phase transition shows temporary violation followed by restoration.
-    pub fn detect_phase_transition(
-        laws: &[ConservationLaw],
-        tolerance: f64,
-    ) -> Vec<Violation> {
+    pub fn detect_phase_transition(laws: &[ConservationLaw], tolerance: f64) -> Vec<Violation> {
         let mut violations = Vec::new();
         let mut violated = false;
 
